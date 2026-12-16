@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# post-receive-sc-compile — Git post-receive.d hook for boxC:/home/kof/repos/sc.git
+# Automatically compiles new/updated incoming .scd files into /var/www/html/kryštof/sc/
+# so /sc/, /sc/dj/, and /sc/daw/ serve them immediately.
+set -euo pipefail
+
+GIT_DIR="${GIT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
+COMPILER="/usr/local/bin/sc-compile-incoming.py"
+WEB_ROOT="/var/www/html/kryštof/sc"
+
+[ -x "$COMPILER" ] || exit 0
+
+while read -r oldrev newrev refname; do
+  case "$refname" in
+    refs/heads/main|refs/heads/master)
+      "$COMPILER" --repo "$GIT_DIR" --old "$oldrev" --new "$newrev" --web-root "$WEB_ROOT" || true
+      ;;
+  esac
+done
