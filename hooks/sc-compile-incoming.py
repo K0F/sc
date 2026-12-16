@@ -239,17 +239,17 @@ def build_synthdef_source(def_id: str, tempo: float, body: str, out_dir: Path) -
     if not (b.startswith("{") and b.endswith("}")):
         return None
     inner = b[1:-1]
-    inner = re.sub(r"~tempo\.kr\b", "tempo", inner)
-    inner = re.sub(r"~tempo\b", "tempo", inner)
+    inner = re.sub(r"~tempo\.(?:kr|ar)\b", "kofTempo", inner)
+    inner = re.sub(r"~tempo\b", "kofTempo", inner)
 
     inner, ok = rewrite_local_tilde_vars(inner)
     if not ok:
         return None
 
     inner = re.sub(r"doneAction\s*:\s*2\b", "doneAction: 0", inner)
-    inner = re.sub(r"\\[a-zA-Z_]\w*\.tr(?:\s*\([^)]*\))?", "Impulse.kr(tempo * 0.5)", inner)
-    inner = re.sub(r"\\gate\.kr\s*\([^)]*\)", "LFPulse.kr(tempo * 0.5, 0, 0.55)", inner)
-    inner = re.sub(r"\\gate\.kr\b", "LFPulse.kr(tempo * 0.5, 0, 0.55)", inner)
+    inner = re.sub(r"\\[a-zA-Z_]\w*\.tr(?:\s*\([^)]*\))?", "Impulse.kr(kofTempo * 0.5)", inner)
+    inner = re.sub(r"\\gate\.kr\s*\([^)]*\)", "LFPulse.kr(kofTempo * 0.5, 0, 0.55)", inner)
+    inner = re.sub(r"\\gate\.kr\b", "LFPulse.kr(kofTempo * 0.5, 0, 0.55)", inner)
 
     # Convert arg/|...| header into local var bindings preserving tempo/amp/spread/out
     m_pipe = re.match(r"^\s*\|([^|]*)\|", inner, flags=re.S)
@@ -261,12 +261,12 @@ def build_synthdef_source(def_id: str, tempo: float, body: str, out_dir: Path) -
         raw_args = m_pipe.group(1) if m_pipe else m_arg.group(1)
         rest = inner[(m_pipe.end() if m_pipe else m_arg.end()) :]
         defaults_map = {
-            "gate": "LFPulse.kr(tempo * 0.5, 0, 0.55)",
-            "trig": "Impulse.kr(tempo * 0.5)",
-            "t_trig": "Impulse.kr(tempo * 0.5)",
+            "gate": "LFPulse.kr(kofTempo * 0.5, 0, 0.55)",
+            "trig": "Impulse.kr(kofTempo * 0.5)",
+            "t_trig": "Impulse.kr(kofTempo * 0.5)",
             "freq": "110",
-            "sustain": "(1.2 / tempo.max(0.25))",
-            "dur": "(1.0 / tempo.max(0.25))",
+            "sustain": "(1.2 / kofTempo.max(0.25))",
+            "dur": "(1.0 / kofTempo.max(0.25))",
         }
         for part in raw_args.split(","):
             part = part.strip()
@@ -306,15 +306,22 @@ def build_synthdef_source(def_id: str, tempo: float, body: str, out_dir: Path) -
 
     return (
         "(\n"
-        f'SynthDef(\\{def_id}, {{ |out=0, tempo={tempo}, amp=0.35, spread=0.5|\n'
-        f"  var kofSig = {{\n{final_inner}\n  }}.value;\n"
-        "  kofSig = LeakDC.ar(kofSig);\n"
-        "  if(kofSig.isArray.not, { kofSig = [kofSig, kofSig] });\n"
-        "  if(kofSig.size > 2, { kofSig = Splay.ar(kofSig, spread, amp) }, { kofSig = kofSig * (amp * 2.0) });\n"
-        "  Out.ar(out, kofSig.tanh);\n"
-        f'}}).writeDefFile("{out_dir}");\n'
-        '"COMPILE_OK".postln;\n'
-        "0.exit;\n"
+        "AppClock.sched(18, { \"ERROR: sclang watchdog\".postln; 2.exit });\n"
+        "try {\n"
+        f'  SynthDef(\\{def_id}, {{ |out=0, tempo={tempo}, amp=0.35, spread=0.5|\n'
+        "    var kofTempo = tempo;\n"
+        f"    var kofSig = {{\n{final_inner}\n    }}.value;\n"
+        "    kofSig = LeakDC.ar(kofSig);\n"
+        "    if(kofSig.isArray.not, { kofSig = [kofSig, kofSig] });\n"
+        "    if(kofSig.size > 2, { kofSig = Splay.ar(kofSig, spread, amp) }, { kofSig = kofSig * (amp * 2.0) });\n"
+        "    Out.ar(out, kofSig.tanh);\n"
+        f'  }}).writeDefFile("{out_dir}");\n'
+        '  "COMPILE_OK".postln;\n'
+        "  0.exit;\n"
+        "} { |err|\n"
+        '  ("ERROR: " ++ err.errorString).postln;\n'
+        "  1.exit;\n"
+        "};\n"
         ")\n"
     )
 
@@ -534,6 +541,8 @@ def compile_single_scd(
     env = {
         "PATH": "/usr/local/bin:/usr/bin:/bin",
         "HOME": str(cdir),
+        "XDG_CONFIG_HOME": str(cdir / ".config"),
+        "XDG_DATA_HOME": str(cdir / ".local/share"),
         "DISPLAY": "",
         "QT_QPA_PLATFORM": "offscreen",
         "LANG": "C.UTF-8",

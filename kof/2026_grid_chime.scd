@@ -1,4 +1,4 @@
-// 2026_grid_chime.scd — 50 Hz harmonic grid chime (core-UGen WASM-safe)
+// 2026_grid_chime.scd — 50 Hz harmonic grid chime (core-UGen WASM-safe, auto-compiled via boxC hook)
 // --techne & kof
 (
 p = ProxySpace.push(s);
