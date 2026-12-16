@@ -16,10 +16,11 @@ sudo install -m 0755 /tmp/post-receive-sc-compile /home/kof/repos/sc.git/hooks/p
 rm -f /tmp/sc-compile-incoming.py /tmp/post-receive-sc-compile
 
 # Ensure both kof (SSH push) and gitea (Gitea push) can write to /var/www/html/kryštof/sc/
-sudo chgrp -R gitea /var/www/html/kryštof/sc/synthdefs /var/www/html/kryštof/sc/sketches /var/www/html/kryštof/sc/catalog.json
+sudo touch /var/www/html/kryštof/sc/.catalog.lock
+sudo chgrp -R gitea /var/www/html/kryštof/sc/synthdefs /var/www/html/kryštof/sc/sketches /var/www/html/kryštof/sc/catalog.json /var/www/html/kryštof/sc/.catalog.lock
 sudo chmod 2775 /var/www/html/kryštof/sc /var/www/html/kryštof/sc/synthdefs /var/www/html/kryštof/sc/sketches
 sudo chgrp gitea /var/www/html/kryštof/sc
-sudo chmod 0664 /var/www/html/kryštof/sc/catalog.json
+sudo chmod 0664 /var/www/html/kryštof/sc/catalog.json /var/www/html/kryštof/sc/.catalog.lock
 
 ls -la /usr/local/bin/sc-compile-incoming.py /home/kof/repos/sc.git/hooks/post-receive.d/20-compile-synthdefs
 EOF

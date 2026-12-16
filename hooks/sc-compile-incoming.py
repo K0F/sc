@@ -673,13 +673,19 @@ def main() -> int:
     if not items:
         return 0
 
+    os.umask(0o002)
     print(f"[sc-hook] checking {len(items)} incoming .scd file(s) -> {web_root}", flush=True)
     work_dir = Path(tempfile.mkdtemp(prefix="sc_inc_", dir="/dev/shm" if Path("/dev/shm").is_dir() else None))
 
     lock_path = web_root / ".catalog.lock"
     compiled_entries: list[dict] = []
     try:
-        with open(lock_path, "w") as lock_fp:
+        lock_fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o664)
+        try:
+            os.chmod(lock_path, 0o664)
+        except OSError:
+            pass
+        with os.fdopen(lock_fd, "r+") as lock_fp:
             fcntl.flock(lock_fp.fileno(), fcntl.LOCK_EX)
             if catalog_path.exists():
                 catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
