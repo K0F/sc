@@ -12,6 +12,7 @@ p.push();
   var freq = 110*1.5*([1,5,8]/12+1**2);
   var sig = LFSaw.ar([freq,~tempo,~tempo/36]);
   sig = Perlin3.ar(sig[0].cos+1*2pi,sig[1].sin+1*2pi,sig[2].sin*2pi**2/8);
+  sig = LeakDC.ar(sig);
   Splay.ar(sig,0.75,0.5);
 };
 ~harshPerlin.play;
