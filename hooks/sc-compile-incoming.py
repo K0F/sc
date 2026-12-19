@@ -644,6 +644,8 @@ def compile_single_scd(
         "bytes": len(data),
         "ugens": interesting[:8],
         "featured": False,
+        "active_rms_db": rms_info["rms_db"],
+        "lufs": rms_info["rms_db"],
         **rms_info,
     }
     return entry, f"OK ({len(data)} B, trim x{rms_info['trim']}, {rms_info['rms_db']} dBFS)"
