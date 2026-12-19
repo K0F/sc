@@ -12,7 +12,7 @@ p.push();
   var base = 110;
   var oct = Duty.kr([1,2,3,4]*4/~tempo,0,Dseq([2,3,4,5],inf));
   var freq = base*([1,5,8]/12+1**oct);
-  var sig = LFSaw.ar([freq,~tempo/4,~tempo/36]);
+  var sig = LFSaw.ar([freq/36,~tempo/4,~tempo/36]);
   sig = Perlin3.ar(sig[0].cos+1*2pi,sig[1].sin+1*2pi,sig[2].sin*2pi**2/8);
   sig = LeakDC.ar(sig);
   sig = SinOsc.ar(sig.range(freq/2,freq*2),mul:0.4);
