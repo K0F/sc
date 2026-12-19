@@ -39,15 +39,39 @@ NULL_REV = "0" * 40
 
 BANNED_RE = re.compile(
     r"\b("
-    r"Perlin3|DWGReverb|DWGPlucked|DWG|Buffer|DiskIn|DiskOut|VDiskIn|PlayBuf|BufRd|BufWr|RecordBuf|"
+    r"DWGPlucked|DWGBowed|DWGSoundBoard|Buffer|DiskIn|DiskOut|VDiskIn|PlayBuf|BufRd|BufWr|RecordBuf|"
     r"SoundIn|AudioIn|OSCdef|OSCFunc|MIDIFunc|MIDIdef|MIDIIn|MIDIOut|NetAddr|SerialPort|"
     r"Server|File|Pipe|unixCmd|systemCmd|OpenObject|Pbind|Pdef|Tdef|Routine|Task|Fork|"
-    r"FFT|IFFT|PV_|PitchShift|TGrains|GrainBuf|GrainIn|Warp1|MoogLadder|DFM1|Decimator|"
-    r"BBandPass|BHiPass|BLowPass|BLowShelf|BHiShelf|BPeakEQ|BAllPass|JPverb|Greyhole|NHHall|"
-    r"NumChannels|HarmonicOsc|MiBraids|MiPlaits|MiRings|MiClouds|VbJonVerb|WaveLoss|Squiz|"
+    r"FFT|IFFT|PV_|TGrains|GrainBuf|GrainIn|Warp1|MoogLadder|DFM1|"
+    r"JPverb|Greyhole|NHHall|"
+    r"HarmonicOsc|MiBraids|MiPlaits|MiRings|MiClouds|VbJonVerb|WaveLoss|Squiz|"
     r"LoadBuf|SoundFile|LocalBuf|AutoIDE|RedPhasor|SinTone"
     r")\b"
 )
+
+SCLANG_SHIMS = (
+    "    var kofNumCh = { |in, n=2|\n"
+    "      var arr = in.asArray;\n"
+    "      if(n <= 1, { Mix(arr) }, { if(n == 2, { Splay.ar(arr) }, { Array.fill(n, { |i| arr.wrapAt(i) }) }) });\n"
+    "    };\n"
+    "    var kofDWGRev = { |in, len=2000, c1=1, c3=10, mix=1, mul=1, add=0|\n"
+    "      var mono = Mix(in.asArray);\n"
+    "      var lval = len.asArray.mean;\n"
+    "      var room = if(lval.isNumber, { (lval / 100.0).clip(10, 120) }, { 50 });\n"
+    "      var c1val = c1.asArray.mean;\n"
+    "      var rtime = (2.5 / c1val.max(0.05)).clip(0.3, 12.0);\n"
+    "      var wet = GVerb.ar(mono, room, rtime, 0.5, 0.5, 15, 0.0, 0.5, 0.5) * 0.5;\n"
+    "      var dry = Splay.ar(in.asArray);\n"
+    "      (((dry * (1.0 - mix)) + (wet * mix)) * mul) + add;\n"
+    "    };\n"
+)
+
+
+def rewrite_compat_ugens(inner: str) -> str:
+    """Rewrite DWGReverb* -> GVerb shim and NumChannels -> Splay/Mix shim (non-destructive, compile-time only)."""
+    s = re.sub(r"\bDWGReverb(?:C1C3|3Band)?\.ar\s*\(", "kofDWGRev.value(", inner)
+    s = re.sub(r"\bNumChannels\.(?:ar|kr)\s*\(", "kofNumCh.value(", s)
+    return s
 
 
 def strip_comments(src: str) -> str:
@@ -241,6 +265,7 @@ def build_synthdef_source(def_id: str, tempo: float, body: str, out_dir: Path) -
     inner = b[1:-1]
     inner = re.sub(r"~tempo\.(?:kr|ar)\b", "kofTempo", inner)
     inner = re.sub(r"~tempo\b", "kofTempo", inner)
+    inner = rewrite_compat_ugens(inner)
 
     inner, ok = rewrite_local_tilde_vars(inner)
     if not ok:
@@ -310,6 +335,7 @@ def build_synthdef_source(def_id: str, tempo: float, body: str, out_dir: Path) -
         "try {\n"
         f'  SynthDef(\\{def_id}, {{ |out=0, tempo={tempo}, amp=0.35, spread=0.5|\n'
         "    var kofTempo = tempo;\n"
+        f"{SCLANG_SHIMS}"
         f"    var kofSig = {{\n{final_inner}\n    }}.value;\n"
         "    kofSig = LeakDC.ar(kofSig);\n"
         "    if(kofSig.isArray.not, { kofSig = [kofSig, kofSig] });\n"
