@@ -9,7 +9,7 @@ p.push();
 ~harshPerlin.quant=4;
 ~harshPerlin.fadeTime=2;
 ~harshPerlin={
-  var freq = 75*([1,5,8]/12+1**4);
+  var freq = 75*([1,5,8]/12+1**3);
   var sig = LFSaw.ar([freq,~tempo,~tempo/36]);
   sig = Perlin3.ar(sig[0].cos+1*2pi,sig[1].sin+1*2pi,sig[2].sin*2pi**2/8);
   sig = LeakDC.ar(sig);
