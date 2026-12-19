@@ -9,7 +9,7 @@ p.push();
 ~harshPerlin.quant=4;
 ~harshPerlin.fadeTime=2;
 ~harshPerlin={
-  var freq = 110*([1,5,8]/12+1**2);
+  var freq = 110*([1,5,8]/12+1**2)/2;
   var sig = LFSaw.ar([freq,~tempo,~tempo/36]);
   sig = Perlin3.ar(sig[0].cos+1*2pi,sig[1].sin+1*2pi,sig[2].sin*2pi**2/8);
   Splay.ar(sig,0.75,0.5);
