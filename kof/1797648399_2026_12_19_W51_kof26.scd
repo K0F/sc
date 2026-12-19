@@ -16,7 +16,7 @@ p.push();
   sig = Perlin3.ar(sig[0].cos+1*2pi,sig[1].sin+1*2pi,sig[2].sin*2pi**2/8);
   sig = LeakDC.ar(sig);
   sig = SinOsc.ar(sig.range(freq/2,freq*2),mul:0.5);
-  sig = CombN.ar(sig,2/freq,1/freq,1)/8+sig;
+  sig = CombL.ar(sig,2/freq,1/freq,1)/8+sig;
   Splay.ar(sig,0.75,0.5);
 };
 ~harshPerlin.play;
