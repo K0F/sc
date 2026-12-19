@@ -10,7 +10,7 @@ p.push();
 ~ramp.fadeTime=2;
 ~ramp={
   var freq = LFSaw.ar(11)**3;
-  var sig = SinOsc.ar(freq.range(55,550),mul:0.33) * LFPulse.ar(1);
+  var sig = SinOsc.ar(freq.range(55,550),mul:0.33) * CombN.ar(LFPulse.ar(1),1/~tempo,1/~tempo,~tempo);
   Splay.ar(sig,0.5,0.25);
 };
 ~ramp.play;
