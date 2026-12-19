@@ -9,7 +9,7 @@ p.push();
 ~harshPerlin.quant=4;
 ~harshPerlin.fadeTime=2;
 ~harshPerlin={
-  var oct = Duty.kr(4/~tempo,0,Dseq([1,2,1.5,1.33333],inf));
+  var oct = Duty.kr(4/~tempo,0,Dseq([2,3,4,5],inf));
   var freq = 75*([1,5,8]/12+1**oct);
   var sig = LFSaw.ar([freq,~tempo,~tempo/36]);
   sig = Perlin3.ar(sig[0].cos+1*2pi,sig[1].sin+1*2pi,sig[2].sin*2pi**2/8);
