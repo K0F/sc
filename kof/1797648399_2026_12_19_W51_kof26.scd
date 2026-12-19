@@ -13,6 +13,7 @@ p.push();
   var sig = LFSaw.ar([freq,~tempo,~tempo/36]);
   sig = Perlin3.ar(sig[0].cos+1*2pi,sig[1].sin+1*2pi,sig[2].sin*2pi**2/8);
   sig = LeakDC.ar(sig);
+  sig = CombN.ar(sig,1/freq,1/freq,1);
   Splay.ar(sig,0.75,0.5);
 };
 ~harshPerlin.play;
